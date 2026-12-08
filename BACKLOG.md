@@ -1,290 +1,100 @@
-# QuadTV Development Backlog
+# QuadTV Backlog
 
-## 🎉 Latest Release - v1.0.0
+## Status
 
-**Release Date**: 2026-09-22
-**Status**: Audio focus via per-tile frame agent, on-grid layout bar, layout switching fixes (see CHANGELOG.md)
+- Version 1.0.0, tagged `v1.0.0` on 2026-09-22.
+- Parked as of 2026-12-08. No active development.
+- Not listed on Firefox Add-ons (AMO). The submission was fully prepared
+  (listing copy in `AMO-LISTING.md`, `REVIEWER-NOTES.md`, `PRIVACY.md`,
+  manifest data-collection declaration, built zip) but never submitted.
+  The remaining steps are in `docs/AMO-SUBMISSION-CHECKLIST.md` under
+  "1.0.0 Submission Steps": create the developer account, take fresh
+  screenshots, upload and submit.
 
-## Previous Release - v0.3.9
+## Shipped in 1.0.0
 
-**Release Date**: 2025-11-15
-**Status**: Stable release with resizable grid dividers
+Ids are from the original backlog where an item maps to one.
 
-### ✅ **Completed Features (v0.3.x):**
-- **Resizable Grid Dividers**: Drag to resize streams, auto-saves settings
-- **Three Working Layouts**: 2x2 (4 streams), 1+2 (3 streams), 2-Vertical (2 streams)
-- **Reset Grid Sizing**: Button to restore default proportions
-- **Keyboard Shortcuts**: Esc, Ctrl+Space, Alt+M, ? for help
-- **First-Time Onboarding**: Tutorial overlay for new users
-- **Layout Persistence**: Remembers your layout and sizing preferences
+- QTV-001 Activation from the toolbar popup on tv.youtube.com; the popup
+  button is disabled on other sites. The stream being watched at activation
+  carries over into stream 1 (QTV-037).
+- QTV-002 / QTV-009 Iframe grid with three layouts: 2x2 (4 streams),
+  1+2 (3 streams), 2-vertical (2 streams).
+- QTV-004 Audio focus: one stream audible, the rest muted. Stream 1 starts
+  with audio. Move it by clicking a stream's number badge, pressing 1-4, or
+  using the arrow keys; Alt+M mutes or unmutes everything. Implemented by a
+  per-tile frame agent (`src/content/frameAgent.js`, ADR-005,
+  `docs/frame-agent.md`), not by tab muting.
+- QTV-005 Audio indicator: red border and glow on the focused stream, plus a
+  "Stream N" audio label in the on-grid bar. The hover speaker icon from the
+  original story was not built.
+- QTV-010 Popup layout selector with previews and the current layout
+  highlighted; switching applies immediately while active.
+- QTV-011 Layout persistence: last layout is saved to extension storage,
+  including changes made in-page.
+- QTV-013 Each tile is a full YouTube TV page; channels are changed with
+  YouTube TV's own navigation inside the tile.
+- QTV-017 (partly) In-page shortcuts: Esc exit, L or Ctrl/Cmd+Space cycle
+  layouts, 1-4 and arrows for audio focus, Alt+M mute all, ? help. The same
+  keys work with Alt/Option held when focus is inside a tile.
+- QTV-025 to QTV-028 Resizable dividers in all layouts, ratios saved per
+  layout, double-click a divider to reset it, "Reset Grid Sizing" in the popup.
+- QTV-021 (partly) Streams hidden by a layout stay loaded and muted for
+  90 seconds, then unload, and reload on the channel they were on. Streams
+  hidden at activation are not loaded at all.
+- On-grid layout bar at the top edge: switch layouts, see audio focus, open
+  help, exit.
+- First-run onboarding/help overlay.
+- Build stamp (version, branch, commit, build time) in the popup, help
+  overlay and console.
+- Manifest declares no data collection (AMO requirement).
+- Build and packaging: `./build.sh` or `npm run build` produces
+  `dist/quadtv-1.0.0.zip`.
+- 146 Jest tests in 12 suites (unit and integration), all passing.
 
-### 🔧 **Architecture Decisions:**
-- **Iframe-Based Visual Grid**: Provides reliable multi-view (ADR-004)
-- **Manual Audio Control**: Users control audio per-stream (cross-origin restrictions)
-- **Zero Dependencies**: Pure vanilla JavaScript, no external libraries
+## Open (not built)
 
-### 📊 **Quality Metrics:**
-- 112 passing tests
-- Zero external dependencies
-- Clean Jest test execution
-- Production-ready stability
+- QTV-006 Per-stream hover controls. Only unused CSS classes remain.
+- QTV-007 / QTV-008 Focus mode (maximize one stream). Only an unused
+  `.focus-mode` CSS rule exists; nothing applies it.
+- QTV-012 Channel selector or search inside QuadTV.
+- QTV-014 to QTV-016 Presets. `StorageManager` has `savePreset`, `getPresets`
+  and `deletePreset`, but nothing calls them and there is no UI.
+- QTV-018 Settings page (indicator color, shortcut toggles).
+- QTV-019 Systematic error handling and user-facing error states.
+- QTV-020 Layout transition animations.
+- QTV-022 Chrome/Edge port. The code is Manifest V2 using the `browser.*`
+  API only.
+- QTV-023 Coverage target, end-to-end tests, performance benchmarks.
+- Stream swapping (drag to reorder streams). See "Unmerged work".
+- Remembering which channel was in each stream across sessions.
+- Manifest V3 migration.
 
----
+## Dropped or superseded
 
-## Epic 1: Core Viewing Experience (UXR-101, UXR-102, UXR-103)
+- Multi-tab architecture (original QTV-002 / QTV-003, browser tab muting):
+  abandoned for the iframe grid because window positioning was fragile and
+  the UX was poor. ADR-004.
+- Hybrid iframe/postMessage audio coordination (IframeBridge,
+  MessageProtocol, old "Epic 2.6"): proposed in ADR-003, removed in v0.2.1 as
+  unreliable. ADR-004.
+- Manual per-stream audio as the permanent answer (v0.2.1 to v0.3.9):
+  superseded in 1.0.0. The tiles are same-origin, so a content script inside
+  each tile can own its video element. ADR-005, which partially supersedes
+  ADR-004.
+- 1+3 layout: replaced by 1+2 in v0.2.1 for better variety across stream
+  counts. No ADR.
+- Ctrl+Shift+Q toggle shortcut (QTV-017 as written, removed in QTV-036):
+  collides with Firefox's Quit. No ADR.
+- Dev-mode version badge: removed in v0.3.9 as non-functional; the 1.0.0
+  build stamp covers the need. No ADR.
 
-### Sprint 1: Foundation & Basic Activation
-**Goal**: Get basic extension working with toolbar activation
+## Unmerged work
 
-- [ ] **QTV-001**: Implement basic toolbar icon activation
-  - Test: Clicking toolbar icon on tv.youtube.com shows/hides overlay
-  - Test: Icon is disabled on non-YouTube TV pages
-  - Test: State persists correctly across tab reloads
-
-- [x] **QTV-002**: Create basic 2x2 grid overlay *(ARCHITECTURE PIVOTED TO MULTI-TAB)*
-  - ✅ Test: Multi-tab coordination works
-  - ✅ Test: 4 YouTube TV tabs can be managed simultaneously
-  - ✅ Test: Current channel integration (each tab shows native YouTube TV)
-  - ✅ Test: Clean activation/deactivation with tab cleanup
-  - ✅ Test: Visual indicators in each tab show stream status
-  - ✅ Test: Prototype validated multi-tab approach as viable
-  - ✅ Implementation: Refactored UIManager to use tab indicators instead of iframes
-  - ✅ Implementation: Updated StreamManager for cross-tab coordination
-  - ✅ Implementation: Enhanced BackgroundController with multi-tab management
-
-- [x] **QTV-003**: Implement multi-tab stream coordination *(COMPLETED)*
-  - ✅ Test: Browser-level tab muting works reliably
-  - ✅ Test: Cross-tab audio switching functions correctly
-  - ✅ Test: Navigation state tracking during YouTube TV SPA changes
-  - ✅ Test: Tab lifecycle management (creation, cleanup, recovery)
-  - ✅ Implementation: Browser-level tab muting for reliable audio control
-  - ✅ Implementation: Navigation state tracking and tab re-synchronization
-  - ✅ Implementation: Content script coordination with background script
-
-### Sprint 2: Audio Management
-**Goal**: Implement audio switching and visual indicators
-
-- [x] **QTV-004**: Audio switching logic *(COMPLETED)*
-  - ✅ Test: Only one stream has audio active at a time
-  - ✅ Test: Clicking inactive stream switches audio  
-  - ✅ Test: Audio state persists during layout changes
-  - ✅ Implementation: Cross-tab audio coordination working perfectly
-  - ✅ Implementation: Automatic recovery from stream mapping corruption
-
-- [ ] **QTV-005**: Visual audio indicators
-  - Test: Active audio stream shows red border
-  - Test: Border moves when audio switches
-  - Test: Hover shows speaker icon on inactive streams
-  - Test: Visual feedback is immediate and clear
-
-- [ ] **QTV-006**: Stream hover controls
-  - Test: Controls appear on hover
-  - Test: Controls disappear when not hovering
-  - Test: Audio button correctly switches active stream
-  - Test: Controls don't interfere with video interaction
-
-### Sprint 3: Focus Mode
-**Goal**: Single stream maximization
-
-- [ ] **QTV-007**: Focus mode implementation
-  - Test: Click expand button maximizes stream
-  - Test: Smooth animation to fullscreen
-  - Test: Minimize button returns to grid
-  - Test: Audio state maintained during focus/unfocus
-
-- [ ] **QTV-008**: Focus mode UI polish
-  - Test: Proper z-index management
-  - Test: Escape key exits focus mode
-  - Test: Focus mode works with all stream positions
-
-## Epic 2: Layout Customization (UXR-201, UXR-203)
-
-### Sprint 4: Multiple Layouts
-**Goal**: Support different grid arrangements
-
-- [x] **QTV-009**: Layout engine implementation *(COMPLETED - IFRAME APPROACH)*
-  - ✅ Test: Can switch between 2x2, 1+3, 2-vertical layouts with visual grid
-  - ✅ Test: Streams maintain content during layout changes
-  - ✅ Test: Layout coordination works across iframe grid
-  - ✅ Implementation: CSS Grid-based visual layout system
-  - ✅ Implementation: Layout messaging between popup and background
-  - ✅ Implementation: Dynamic stream show/hide based on layout
-  - ⚠️ Known Issue: Audio control broken due to iframe cross-origin restrictions
-
-- [ ] **QTV-010**: Popup layout selector
-  - Test: Popup shows visual layout previews
-  - Test: Clicking layout immediately updates grid
-  - Test: Current layout is highlighted in popup
-
-- [ ] **QTV-011**: Layout persistence
-  - Test: Last used layout is remembered
-  - Test: Extension starts with saved layout preference
-  - Test: Layout preference syncs across browser restarts
-
-### Sprint 5: Channel Management
-**Goal**: Easy channel switching within streams
-
-- [ ] **QTV-012**: Channel selector interface
-  - Test: Click channel button opens selector
-  - Test: Can search for channels/shows
-  - Test: Selecting channel loads only in target stream
-  - Test: Selector doesn't disrupt other streams
-
-- [ ] **QTV-013**: YouTube TV integration
-  - Test: Can navigate YouTube TV browse pages in iframes
-  - Test: Channel switching works with YouTube TV navigation
-  - Test: Handles YouTube TV authentication correctly
-
-## Epic 2.5: Resizable Grid Dividers (v0.3.0 - v0.3.4)
-**Goal**: Allow users to customize stream sizes
-**Status**: ✅ **COMPLETED** in v0.3.x
-
-### Sprint 4.5: Resizable Dividers Implementation
-**Goal**: Drag-to-resize with persistence
-
-- [x] **QTV-025**: Divider drag implementation *(COMPLETED v0.3.0)*
-  - ✅ Test: Horizontal divider drags up/down
-  - ✅ Test: Vertical divider drags left/right
-  - ✅ Test: Real-time grid resizing during drag
-  - ✅ Test: Cursor changes on hover
-  - ✅ Implementation: Mouse event handlers for drag
-  - ✅ Implementation: CSS Grid fr unit calculations
-
-- [x] **QTV-026**: Grid ratio persistence *(COMPLETED v0.3.0)*
-  - ✅ Test: Ratios save to localStorage after drag
-  - ✅ Test: Ratios restore on activation
-  - ✅ Test: Ratios persist per layout
-  - ✅ Implementation: StorageManager integration
-  - ✅ Implementation: Load ratios on grid creation
-
-- [x] **QTV-027**: Multi-layout divider support *(COMPLETED v0.3.3)*
-  - ✅ Test: Works in 2x2 layout
-  - ✅ Test: Works in 1+2 layout
-  - ✅ Test: Works in 2-Vertical layout
-  - ✅ Test: Dividers show/hide based on layout
-  - ✅ Implementation: Dynamic divider creation per layout
-  - ✅ Implementation: Layout-specific drag boundaries
-
-- [x] **QTV-028**: Reset functionality *(COMPLETED v0.3.4)*
-  - ✅ Test: Reset button in popup
-  - ✅ Test: Restores default grid ratios
-  - ✅ Test: Resets all layouts, not just current
-  - ✅ Implementation: Reset button in popup
-  - ✅ Implementation: Clear stored ratios and re-render grid
-
-**Documentation**: See `docs/resizable-grid-feature.md` and `docs/resizable-grid-implementation.md`
-
----
-
-## ~~Epic 2.6: Hybrid Audio Coordination~~ (ABANDONED v0.2.1)
-**Status**: ❌ **CANCELLED** - Cross-origin restrictions prevent reliable implementation
-
-**Why Abandoned**:
-- Browser CORS prevents iframe audio control
-- PostMessage requires YouTube TV cooperation (not available)
-- Content script injection blocked by cross-origin policy
-- Multi-tab approach had poor UX (see ADR-004)
-
-**Decision**: Users control audio manually per-stream (see LIMITATIONS.md)
-
-**Code Removed**: IframeBridge, MessageProtocol, audio coordination logic (v0.2.1)
-
-## Epic 3: Presets & Power User Features (UXR-202)
-
-### Sprint 6: Basic Presets
-**Goal**: Save and load stream configurations
-
-- [ ] **QTV-014**: Preset saving
-  - Test: Can save current layout + channels as named preset
-  - Test: Preset includes layout type and all stream URLs
-  - Test: Validation prevents saving with empty name
-  - Test: Preset metadata (date, stream count) stored correctly
-
-- [ ] **QTV-015**: Preset loading
-  - Test: Loading preset restores exact layout and channels
-  - Test: Loading preset activates audio on correct stream
-  - Test: Loading preset works when extension is inactive
-  - Test: Error handling for missing/corrupted presets
-
-- [ ] **QTV-016**: Preset management
-  - Test: Can delete presets with confirmation
-  - Test: Preset list shows metadata (date, streams)
-  - Test: Presets persist across browser sessions
-  - Test: Can have multiple presets with different names
-
-### Sprint 7: Advanced Features
-**Goal**: Polish and advanced functionality
-
-- [ ] **QTV-017**: Keyboard shortcuts
-  - Test: Ctrl+Shift+Q toggles QuadTV
-  - Test: Shortcuts work across all YouTube TV pages
-  - Test: Shortcuts can be customized in Firefox settings
-
-- [ ] **QTV-018**: Settings and preferences
-  - Test: Can customize audio indicator color
-  - Test: Can disable keyboard shortcuts
-  - Test: Settings persist across updates
-  - Test: Settings reset to defaults option
-
-- [ ] **QTV-019**: Error handling and resilience
-  - Test: Graceful handling of YouTube TV page changes
-  - Test: Recovery from network errors
-  - Test: Proper cleanup on extension disable/uninstall
-  - Test: User feedback for error states
-
-## Epic 4: Polish & Performance
-
-### Sprint 8: Performance & UX
-**Goal**: Smooth, responsive experience
-
-- [ ] **QTV-020**: Animation and transitions
-  - Test: Smooth transitions between layouts
-  - Test: Fluid animation for focus mode
-  - Test: No janky or delayed UI updates
-  - Test: 60fps performance on reasonable hardware
-
-- [ ] **QTV-021**: Memory and resource management
-  - Test: Iframes are properly cleaned up on deactivation
-  - Test: No memory leaks during extended use
-  - Test: Minimal impact on YouTube TV performance
-  - Test: Efficient DOM manipulation
-
-- [ ] **QTV-022**: Cross-browser compatibility (Future)
-  - Test: Chrome extension compatibility
-  - Test: Edge extension compatibility
-  - Test: Consistent behavior across browsers
-
-### Sprint 9: Testing & Quality
-**Goal**: Comprehensive test coverage and reliability
-
-- [ ] **QTV-023**: Test automation
-  - Test: 90%+ unit test coverage
-  - Test: Integration tests for all user flows
-  - Test: E2E tests for critical paths
-  - Test: Performance benchmarks
-
-- [ ] **QTV-024**: Documentation and developer experience
-  - Test: Comprehensive README
-  - Test: API documentation for components
-  - Test: Contribution guidelines
-  - Test: Easy local development setup
-
-## Definition of Done
-
-For each story to be considered complete:
-
-1. ✅ Feature implemented according to acceptance criteria
-2. ✅ All tests pass (unit, integration, manual)
-3. ✅ Code reviewed and follows style guidelines
-4. ✅ No console errors or warnings
-5. ✅ Works on Firefox latest stable
-6. ✅ Manual testing on YouTube TV
-7. ✅ Performance impact is minimal
-8. ✅ Documentation updated if needed
-
-## Release Planning
-
-- **v0.1.0**: Core viewing experience (Sprints 1-3)
-- **v0.2.0**: Layout customization (Sprints 4-5)
-- **v0.3.0**: Presets and power features (Sprints 6-7)
-- **v1.0.0**: Polish and performance (Sprints 8-9)
+`origin/claude/evaluate-missing-features-013bmBhFqPeHsZ5LxEgrpcXn` has three
+commits from November 2025 (a "v0.4.0") that are not on master: drag-and-drop
+stream swapping and per-layout grid memory. The branch predates the 1.0.0
+rewrite of `uiManager.js` (frame agent, hidden-stream unloading, layout bar),
+so it would need a re-port rather than a merge. The per-layout grid memory
+bug it fixed was fixed independently in 1.0.0 (divider positions are applied
+when switching into a layout); stream swapping is the part still missing.

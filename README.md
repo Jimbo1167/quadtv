@@ -89,11 +89,13 @@ Tests are organized into:
 1. Clone the repository
 2. Run `npm install`
 3. Run `npm run build`
-4. Load the `dist` folder as a temporary add-on in Firefox
+4. In Firefox, open `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on...** and select the built zip in `dist` (`dist/quadtv-1.0.0.zip`)
 
-### From Firefox Add-ons (Coming Soon)
+A temporary add-on is removed when Firefox restarts.
 
-The extension will be available on the Firefox Add-ons store once released.
+### Firefox Add-ons
+
+QuadTV is not listed on Firefox Add-ons. Install it by loading the built zip as described above.
 
 ## Usage
 
